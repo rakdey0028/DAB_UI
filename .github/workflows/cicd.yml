@@ -1,0 +1,68 @@
+name: Databricks CI/CD
+
+on:
+  pull_request:
+    branches: [dev, Main]
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [dev, Main]
+
+concurrency:
+  group: databricks-${{ github.base_ref || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  # PR -> base_ref is the target branch; push -> ref_name is the branch pushed to
+  TARGET: ${{ (github.base_ref || github.ref_name) == 'Main' && 'prod' || 'dev' }}
+
+jobs:
+  # Runs on PRs only: checks the bundle, deploys nothing
+  validate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    environment: ${{ (github.base_ref || github.ref_name) == 'Main' && 'prod' || 'dev' }}
+    env:
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: astral-sh/setup-uv@v5
+
+      - uses: databricks/setup-cli@main
+
+      - name: Validate bundle
+        run: databricks bundle validate -t $TARGET
+
+  # Runs only after a merge (push to dev or Main)
+  deploy:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_name == 'Main' && 'prod' || 'dev' }}
+    env:
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: astral-sh/setup-uv@v5
+
+      - uses: databricks/setup-cli@main
+
+      - name: Validate bundle
+        run: databricks bundle validate -t $TARGET
+
+      - name: Deploy bundle
+        run: databricks bundle deploy -t $TARGET
+
+      # Optional: run a job after deploy
+      # - name: Run job
+      #   run: databricks bundle run my_job -t $TARGET
