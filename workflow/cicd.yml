@@ -1,0 +1,47 @@
+name: Databricks CI/CD
+
+on:
+  pull_request:
+    branches: [dev, main]          # feature -> dev, dev -> main
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: databricks-${{ github.base_ref }}
+  cancel-in-progress: true
+
+env:
+  TARGET: ${{ github.base_ref == 'main' && 'prod' || 'dev' }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    # PR to main -> prod environment, PR to dev -> dev environment
+    environment: ${{ github.base_ref == 'main' && 'prod' || 'dev' }}
+
+    env:
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: databricks/setup-cli@main
+
+      - name: Validate bundle
+        run: databricks bundle validate -t $TARGET
+
+      # Optional: unit tests
+      # - uses: actions/setup-python@v5
+      #   with:
+      #     python-version: "3.11"
+      # - run: |
+      #     pip install -r requirements.txt
+      #     pytest tests/
+
+      - name: Deploy bundle
+        run: databricks bundle deploy -t $TARGET
+
+      # Optional: run a job after deploy
+      # - name: Run job
+      #   run: databricks bundle run my_job -t $TARGET
