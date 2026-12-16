@@ -1,4 +1,4 @@
-# Declarative Automation Bundles Project
+# Declarative Automation Bundles ProjectS
 
 This project uses Declarative Automation Bundles (DABs) for deployment. Add project-specific instructions below.
 
