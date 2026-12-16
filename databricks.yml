@@ -41,5 +41,5 @@ targets:
       catalog: dab_prod
       schema: prod
     permissions:
-      - user_name: rakeshdey.0018@gmail.com
+      - user_name: rakeshdey.0029@gmail.com
         level: CAN_MANAGE
